@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tosin & Kenny - Guest Check-in</title>
+    
+    <!-- Google Fonts: Inter and Great Vibes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        vibes: ['"Great Vibes"', 'cursive']
+                    },
+                    colors: {
+                        brand: {
+                            primary: '#720c14',
+                            black: '#0a0a0a',
+                            white: '#ffffff',
+                            success: '#22c55e',
+                            error: '#ef4444'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(114, 12, 20, 0.5);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(114, 12, 20, 0.8);
+        }
+        
+        .toast-enter {
+            animation: slideIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .toast-exit {
+            animation: slideOut 0.3s ease-in forwards;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%) scale(0.9); opacity: 0; }
+            to { transform: translateX(0) scale(1); opacity: 1; }
+        }
+        @keyframes slideOut {
+            from { transform: translateX(0) scale(1); opacity: 1; }
+            to { transform: translateX(100%) scale(0.9); opacity: 0; }
+        }
+    </style>
+    <!-- SheetJS for parsing Excel/CSV -->
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+</head>
+<body class="text-brand-white font-sans min-h-screen flex flex-col relative bg-cover bg-center bg-no-repeat bg-fixed" style="background-image: url('./hero.jpg');">
+
+    <!-- Deep Overlay for Premium Contrast -->
+    <div class="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/80 z-0"></div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3"></div>
+
+    <main class="w-full max-w-5xl mx-auto px-4 py-8 flex flex-col flex-1 z-10 relative min-h-screen">
+        
+        <!-- Top: Logo -->
+        <header class="w-full flex justify-center mb-auto pt-2">
+            <img src="./logo.png" alt="Tosin & Kenny Logo" class="h-32 w-auto object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]" onerror="this.style.display='none'">
+        </header>
+
+        <!-- Middle Center: App Functionality -->
+        <div class="w-full flex-1 flex flex-col justify-center py-10">
+            
+            <!-- Upload Section -->
+            <section id="upload-section" class="w-full max-w-2xl mx-auto bg-black/40 backdrop-blur-xl border border-white/10 rounded-3xl p-12 text-center transition-all duration-300 hover:border-brand-primary/50 hover:bg-black/50 hover:shadow-[0_0_40px_rgba(114,12,20,0.15)] cursor-pointer shadow-2xl group">
+                <input type="file" id="file-upload" accept=".xlsx, .xls, .csv" class="hidden">
+                <div class="flex flex-col items-center gap-6">
+                    <div class="p-6 rounded-full bg-white/5 group-hover:bg-brand-primary/10 transition-colors duration-300 border border-white/5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 text-white group-hover:text-brand-primary transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-2xl font-semibold mb-2 text-white tracking-wide">Upload Guest List</p>
+                        <p class="text-gray-400">Drag & drop your Excel or CSV file here</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Search & List Section (Hidden by default) -->
+            <section id="app-section" class="w-full hidden flex-col">
+                
+                <!-- Glassmorphism Container -->
+                <div class="bg-black/40 backdrop-blur-xl rounded-3xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.5)] p-6 md:p-10 w-full max-w-3xl mx-auto flex flex-col gap-8">
+                    
+                    <!-- Header area: Title & Stats -->
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/10 pb-6">
+                        <div>
+                            <h2 class="text-3xl font-semibold text-white tracking-tight">Guest Check-in</h2>
+                            <p class="text-gray-400 text-sm mt-1">Search by first or last name</p>
+                        </div>
+                        <div class="flex flex-col items-end">
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-gray-400 text-sm uppercase tracking-wider font-semibold">Checked In</span>
+                                <span id="stats-counter" class="text-3xl font-bold text-brand-primary drop-shadow-md">0 / 0</span>
+                            </div>
+                            <button id="reset-btn" class="text-xs text-gray-500 hover:text-brand-primary hover:underline mt-1 transition-colors">Reset Database</button>
+                        </div>
+                    </div>
+
+                    <!-- Sleek Search Bar -->
+                    <div class="relative w-full group">
+                        <div class="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none">
+                            <svg class="h-6 w-6 text-gray-400 group-focus-within:text-brand-primary transition-colors duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </div>
+                        <input type="text" id="search-input" placeholder="e.g. Sarah Johnson..." 
+                            class="w-full bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl pl-16 pr-6 py-5 text-xl text-white placeholder-gray-500 focus:outline-none focus:border-brand-primary focus:bg-white/10 focus:ring-4 focus:ring-brand-primary/20 transition-all duration-300 shadow-inner">
+                    </div>
+
+                    <!-- Results Container -->
+                    <div class="relative w-full min-h-[300px]">
+                        <ul id="guest-list" class="flex flex-col gap-3 max-h-[50vh] overflow-y-auto pr-2">
+                            <!-- Guest items will be injected here -->
+                        </ul>
+                        
+                        <!-- Empty State -->
+                        <div id="empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 hidden animate-pulse">
+                            <svg class="h-16 w-16 mb-4 opacity-30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <p class="text-lg font-medium">No guest found with that name.</p>
+                        </div>
+
+                        <!-- Initial State -->
+                        <div id="initial-state" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
+                            <div class="p-4 rounded-full bg-white/5 mb-4 border border-white/5">
+                                <svg class="h-12 w-12 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                </svg>
+                            </div>
+                            <p class="text-lg">Start typing to search for a guest.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+
+        <!-- Bottom: Inscription -->
+        <footer class="w-full flex flex-col items-center mt-auto pb-4 pt-8">
+            <h2 class="font-vibes text-5xl md:text-6xl text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] opacity-90">Tosin & Kenny</h2>
+        </footer>
+
+    </main>
+
+    <!-- App Logic -->
+    <script src="./app.js"></script>
+</body>
+</html>
