@@ -278,6 +278,67 @@ function formatTime(dateString) {
     return new Date(dateString).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
+// Modal Logic
+window.openRegisterModal = function() {
+    const modal = document.getElementById('register-modal');
+    const content = document.getElementById('register-modal-content');
+    modal.classList.remove('hidden');
+    // slight delay for animation
+    setTimeout(() => {
+        content.classList.remove('scale-95');
+        content.classList.add('scale-100');
+    }, 10);
+    document.getElementById('reg-name').focus();
+};
+
+window.closeRegisterModal = function() {
+    const modal = document.getElementById('register-modal');
+    const content = document.getElementById('register-modal-content');
+    content.classList.remove('scale-100');
+    content.classList.add('scale-95');
+    setTimeout(() => {
+        modal.classList.add('hidden');
+        document.getElementById('register-form').reset();
+    }, 200);
+};
+
+document.getElementById('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('reg-submit-btn');
+    const name = document.getElementById('reg-name').value;
+    const table = document.getElementById('reg-table').value;
+    const autoCheckIn = document.getElementById('reg-checkin').checked;
+    
+    btn.disabled = true;
+    btn.innerHTML = 'Saving...';
+    
+    try {
+        const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fullName: name, tableName: table, autoCheckIn })
+        });
+        
+        if (res.ok) {
+            showToast("Guest registered successfully!", "success");
+            closeRegisterModal();
+            fetchGuests(); // Refresh instantly
+        } else {
+            showToast("Failed to register guest.", "error");
+        }
+    } catch (e) {
+        showToast("Network error.", "error");
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Save Guest';
+    }
+});
+
+// Close modal when clicking outside
+document.getElementById('register-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'register-modal') closeRegisterModal();
+});
+
 // Init & Polling
 document.addEventListener('DOMContentLoaded', () => {
     fetchGuests();
