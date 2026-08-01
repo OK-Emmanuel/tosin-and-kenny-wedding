@@ -47,20 +47,22 @@ module.exports = async function handler(req, res) {
                             };
                             
                             let fullName = getVal('names') || getVal('name');
+                            let tableName = getVal('table name') || getVal('table_name') || getVal('table') || '';
                             
                             if (fullName) {
                                 fullName = fullName.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
                                 fullName = fullName.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
+                                tableName = tableName.toString().trim();
                                 
                                 const guestId = `guest-${i + 1}`;
                                 
-                                valueStrings.push(`($${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++})`);
-                                values.push(guestId, '', '', fullName, fullName.toLowerCase(), false, null);
+                                valueStrings.push(`($${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++})`);
+                                values.push(guestId, '', '', fullName, fullName.toLowerCase(), tableName, false, null);
                             }
                         }
                         
                         if (valueStrings.length > 0) {
-                            const queryText = `INSERT INTO guests (guest_id, first_name, last_name, full_name, search_string, is_checked_in, check_in_time) VALUES ${valueStrings.join(', ')} ON CONFLICT (guest_id) DO NOTHING`;
+                            const queryText = `INSERT INTO guests (guest_id, first_name, last_name, full_name, search_string, table_name, is_checked_in, check_in_time) VALUES ${valueStrings.join(', ')} ON CONFLICT (guest_id) DO NOTHING`;
                             await pool.query(queryText, values);
                         }
                         
@@ -78,6 +80,7 @@ module.exports = async function handler(req, res) {
                 lastName: r.last_name,
                 fullName: r.full_name,
                 searchString: r.search_string,
+                tableName: r.table_name,
                 isCheckedIn: r.is_checked_in,
                 checkInTime: r.check_in_time
             }));
@@ -91,9 +94,9 @@ module.exports = async function handler(req, res) {
             if (guests && guests.length > 0) {
                 for (let g of guests) {
                     await pool.query(
-                        `INSERT INTO guests (guest_id, first_name, last_name, full_name, search_string, is_checked_in, check_in_time) 
-                         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-                        [g.id, g.firstName, g.lastName, g.fullName, g.searchString, g.isCheckedIn, g.checkInTime || null]
+                        `INSERT INTO guests (guest_id, first_name, last_name, full_name, search_string, table_name, is_checked_in, check_in_time) 
+                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                        [g.id, g.firstName, g.lastName, g.fullName, g.searchString, g.tableName || '', g.isCheckedIn, g.checkInTime || null]
                     );
                 }
             }

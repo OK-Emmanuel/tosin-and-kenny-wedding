@@ -16,6 +16,7 @@ async function setupDB() {
             last_name VARCHAR(255),
             full_name VARCHAR(255),
             search_string VARCHAR(255),
+            table_name VARCHAR(255),
             is_checked_in BOOLEAN DEFAULT FALSE,
             check_in_time TIMESTAMP
         );
