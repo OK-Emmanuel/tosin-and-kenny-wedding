@@ -106,7 +106,7 @@
         </header>
 
         <!-- Top Metrics Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm relative overflow-hidden group hover:border-gray-300 transition-all">
                 <h3 class="text-gray-500 font-bold uppercase tracking-wider text-xs mb-1">Total Guests</h3>
                 <p id="stat-total" class="text-4xl font-black text-gray-900">0</p>
@@ -118,6 +118,10 @@
             <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm relative overflow-hidden group hover:border-gray-300 transition-all">
                 <h3 class="text-gray-500 font-bold uppercase tracking-wider text-xs mb-1">Awaiting</h3>
                 <p id="stat-awaiting" class="text-4xl font-black text-gray-900">0</p>
+            </div>
+            <div class="bg-blue-50 border border-blue-200 rounded-2xl p-6 shadow-sm relative overflow-hidden group hover:border-blue-300 transition-all">
+                <h3 class="text-blue-700 font-bold uppercase tracking-wider text-xs mb-1">On Spot</h3>
+                <p id="stat-new" class="text-4xl font-black text-blue-700">0</p>
             </div>
         </div>
 
@@ -133,6 +137,9 @@
                 </button>
                 <button class="tab-btn text-gray-500 font-semibold pb-4 hover:text-gray-900 transition-colors flex items-center gap-2" data-tab="awaiting">
                     Awaiting <span class="bg-gray-100 text-gray-600 border border-gray-200 font-bold text-xs px-2 py-0.5 rounded-full" id="badge-awaiting">0</span>
+                </button>
+                <button class="tab-btn text-gray-500 font-semibold pb-4 hover:text-gray-900 transition-colors flex items-center gap-2" data-tab="new">
+                    New <span class="bg-blue-100 text-blue-700 border border-blue-200 font-bold text-xs px-2 py-0.5 rounded-full" id="badge-new">0</span>
                 </button>
             </div>
 
@@ -172,6 +179,7 @@
                 </div>
                 <div id="view-checked-in" class="view-panel hidden flex flex-col gap-4"></div>
                 <div id="view-awaiting" class="view-panel hidden flex flex-col gap-4"></div>
+                <div id="view-new" class="view-panel hidden flex flex-col gap-4"></div>
 
             </div>
         </div>

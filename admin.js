@@ -9,12 +9,13 @@ let currentTab = 'all';
 const statTotal = document.getElementById('stat-total');
 const statChecked = document.getElementById('stat-checked');
 const statAwaiting = document.getElementById('stat-awaiting');
+const statNew = document.getElementById('stat-new');
 const badgeChecked = document.getElementById('badge-checked');
 const badgeAwaiting = document.getElementById('badge-awaiting');
+const badgeNew = document.getElementById('badge-new');
 const loadingState = document.getElementById('loading-state');
 const toastContainer = document.getElementById('toast-container');
 
-// Views
 const viewAll = document.getElementById('view-all');
 const allGuestsList = document.getElementById('all-guests-list');
 const viewTables = document.getElementById('view-tables');
@@ -22,6 +23,7 @@ const tablesGrid = document.getElementById('tables-grid');
 const tableFilter = document.getElementById('table-filter');
 const viewCheckedIn = document.getElementById('view-checked-in');
 const viewAwaiting = document.getElementById('view-awaiting');
+const viewNew = document.getElementById('view-new');
 const adminSearch = document.getElementById('admin-search');
 const regTable = document.getElementById('reg-table');
 
@@ -70,13 +72,16 @@ function updateDashboard() {
     const total = guests.length;
     const checked = guests.filter(g => g.isCheckedIn).length;
     const awaiting = total - checked;
+    const newGuests = guests.filter(g => g.id && String(g.id).includes('guest-manual')).length;
     
     // Update DOM stats
     statTotal.innerText = total;
     statChecked.innerText = checked;
     statAwaiting.innerText = awaiting;
+    statNew.innerText = newGuests;
     badgeChecked.innerText = checked;
     badgeAwaiting.innerText = awaiting;
+    badgeNew.innerText = newGuests;
     
     // Populate select dropdowns once
     populateTableDropdowns();
@@ -127,6 +132,9 @@ function renderCurrentTab() {
     } else if (currentTab === 'awaiting') {
         viewAwaiting.classList.remove('hidden');
         renderList(viewAwaiting, guests.filter(g => !g.isCheckedIn));
+    } else if (currentTab === 'new') {
+        viewNew.classList.remove('hidden');
+        renderList(viewNew, guests.filter(g => g.id && String(g.id).includes('guest-manual')));
     }
 }
 
