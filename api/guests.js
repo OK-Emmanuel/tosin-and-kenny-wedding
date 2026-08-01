@@ -1,11 +1,76 @@
 const { pool, setupDB } = require('./db');
+const fs = require('fs');
+const path = require('path');
+const Papa = require('papaparse');
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
     try {
         await setupDB();
         
         if (req.method === 'GET') {
-            const { rows } = await pool.query('SELECT * FROM guests ORDER BY id ASC');
+            // First check if DB is empty
+            let { rows } = await pool.query('SELECT * FROM guests ORDER BY id ASC');
+            
+            // If empty, preload from local CSV
+            if (rows.length === 0) {
+                const csvPath = path.join(process.cwd(), 'wedding-guests.csv');
+                
+                if (fs.existsSync(csvPath)) {
+                    let fileContent = fs.readFileSync(csvPath, 'utf8');
+                    
+                    // Fix for CSVs with leading empty commas or titles
+                    const lines = fileContent.split(/\r?\n/);
+                    let startIndex = 0;
+                    for (let i = 0; i < lines.length; i++) {
+                        if (lines[i].toLowerCase().includes('s/n') && lines[i].toLowerCase().includes('names')) {
+                            startIndex = i;
+                            break;
+                        }
+                    }
+                    fileContent = lines.slice(startIndex).join('\n');
+                    
+                    const parsed = Papa.parse(fileContent, {
+                        header: true,
+                        skipEmptyLines: true
+                    });
+                    
+                    if (parsed.data && parsed.data.length > 0) {
+                        const values = [];
+                        const valueStrings = [];
+                        let paramIndex = 1;
+                        
+                        for (let i = 0; i < parsed.data.length; i++) {
+                            const row = parsed.data[i];
+                            const getVal = (keyStr) => {
+                                const key = Object.keys(row).find(k => k.trim().toLowerCase() === keyStr.toLowerCase());
+                                return key ? row[key] : '';
+                            };
+                            
+                            let fullName = getVal('names') || getVal('name');
+                            
+                            if (fullName) {
+                                fullName = fullName.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+                                fullName = fullName.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
+                                
+                                const guestId = `guest-${i + 1}`;
+                                
+                                valueStrings.push(`($${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++})`);
+                                values.push(guestId, '', '', fullName, fullName.toLowerCase(), false, null);
+                            }
+                        }
+                        
+                        if (valueStrings.length > 0) {
+                            const queryText = `INSERT INTO guests (guest_id, first_name, last_name, full_name, search_string, is_checked_in, check_in_time) VALUES ${valueStrings.join(', ')} ON CONFLICT (guest_id) DO NOTHING`;
+                            await pool.query(queryText, values);
+                        }
+                        
+                        // Refetch after preloading
+                        const newRows = await pool.query('SELECT * FROM guests ORDER BY id ASC');
+                        rows = newRows.rows;
+                    }
+                }
+            }
+
             // Format to match frontend structure
             const formatted = rows.map(r => ({
                 id: r.guest_id,
@@ -19,15 +84,11 @@ export default async function handler(req, res) {
             return res.status(200).json(formatted);
         }
         
+        // Manual override POST to upload from external tool (kept for fallback)
         if (req.method === 'POST') {
-            // Upload guest list
             const guests = req.body;
-            
-            // Clear existing data (reset)
             await pool.query('DELETE FROM guests');
-            
             if (guests && guests.length > 0) {
-                // Insert new data securely
                 for (let g of guests) {
                     await pool.query(
                         `INSERT INTO guests (guest_id, first_name, last_name, full_name, search_string, is_checked_in, check_in_time) 
@@ -36,7 +97,6 @@ export default async function handler(req, res) {
                     );
                 }
             }
-            
             return res.status(200).json({ success: true, count: guests.length });
         }
         

@@ -64,8 +64,6 @@
             to { transform: translateX(100%) scale(0.9); opacity: 0; }
         }
     </style>
-    <!-- SheetJS for parsing Excel/CSV -->
-    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
 </head>
 <body class="text-brand-white font-sans min-h-screen flex flex-col relative bg-cover bg-center bg-no-repeat bg-fixed" style="background-image: url('./hero.jpg');">
 
@@ -73,7 +71,7 @@
     <div class="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/80 z-0"></div>
 
     <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3"></div>
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none"></div>
 
     <main class="w-full max-w-5xl mx-auto px-4 py-8 flex flex-col flex-1 z-10 relative min-h-screen">
         
@@ -85,24 +83,8 @@
         <!-- Middle Center: App Functionality -->
         <div class="w-full flex-1 flex flex-col justify-center py-10">
             
-            <!-- Upload Section -->
-            <section id="upload-section" class="w-full max-w-2xl mx-auto bg-black/40 backdrop-blur-xl border border-white/10 rounded-3xl p-12 text-center transition-all duration-300 hover:border-brand-primary/50 hover:bg-black/50 hover:shadow-[0_0_40px_rgba(114,12,20,0.15)] cursor-pointer shadow-2xl group">
-                <input type="file" id="file-upload" accept=".xlsx, .xls, .csv" class="hidden">
-                <div class="flex flex-col items-center gap-6">
-                    <div class="p-6 rounded-full bg-white/5 group-hover:bg-brand-primary/10 transition-colors duration-300 border border-white/5">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 text-white group-hover:text-brand-primary transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                        </svg>
-                    </div>
-                    <div>
-                        <p class="text-2xl font-semibold mb-2 text-white tracking-wide">Upload Guest List</p>
-                        <p class="text-gray-400">Drag & drop your Excel or CSV file here</p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Search & List Section (Hidden by default) -->
-            <section id="app-section" class="w-full hidden flex-col">
+            <!-- Search & List Section -->
+            <section id="app-section" class="w-full flex flex-col">
                 
                 <!-- Glassmorphism Container -->
                 <div class="bg-black/40 backdrop-blur-xl rounded-3xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.5)] p-6 md:p-10 w-full max-w-3xl mx-auto flex flex-col gap-8">
@@ -110,7 +92,7 @@
                     <!-- Header area: Title & Stats -->
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/10 pb-6">
                         <div>
-                            <h2 class="text-3xl font-semibold text-white tracking-tight">Guest Check-in</h2>
+                            <h2 class="text-3xl font-vibes font-semibold text-white">Guest Check-in</h2>
                             <p class="text-gray-400 text-sm mt-1">Search by first or last name</p>
                         </div>
                         <div class="flex flex-col items-end">
@@ -118,7 +100,6 @@
                                 <span class="text-gray-400 text-sm uppercase tracking-wider font-semibold">Checked In</span>
                                 <span id="stats-counter" class="text-3xl font-bold text-brand-primary drop-shadow-md">0 / 0</span>
                             </div>
-                            <button id="reset-btn" class="text-xs text-gray-500 hover:text-brand-primary hover:underline mt-1 transition-colors">Reset Database</button>
                         </div>
                     </div>
 
@@ -129,7 +110,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                             </svg>
                         </div>
-                        <input type="text" id="search-input" placeholder="e.g. Sarah Johnson..." 
+                        <input type="text" id="search-input" placeholder="e.g. First/Last Name" 
                             class="w-full bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl pl-16 pr-6 py-5 text-xl text-white placeholder-gray-500 focus:outline-none focus:border-brand-primary focus:bg-white/10 focus:ring-4 focus:ring-brand-primary/20 transition-all duration-300 shadow-inner">
                     </div>
 
@@ -147,14 +128,14 @@
                             <p class="text-lg font-medium">No guest found with that name.</p>
                         </div>
 
-                        <!-- Initial State -->
+                        <!-- Initial State / Loading -->
                         <div id="initial-state" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
                             <div class="p-4 rounded-full bg-white/5 mb-4 border border-white/5">
                                 <svg class="h-12 w-12 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                                 </svg>
                             </div>
-                            <p class="text-lg">Start typing to search for a guest.</p>
+                            <p id="initial-text" class="text-lg">Start typing to search for a guest.</p>
                         </div>
                     </div>
                 </div>

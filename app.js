@@ -1,5 +1,5 @@
 /**
- * Wedding Guest Check-in App Logic (Database Integrated for Vercel/Neon)
+ * Wedding Guest Check-in App Logic (Auto-Preload / No Local Import)
  */
 
 // State
@@ -8,16 +8,13 @@ let totalGuests = 0;
 let checkedInCount = 0;
 
 // DOM Elements
-const uploadSection = document.getElementById('upload-section');
-const fileInput = document.getElementById('file-upload');
-const appSection = document.getElementById('app-section');
 const searchInput = document.getElementById('search-input');
 const guestList = document.getElementById('guest-list');
 const emptyState = document.getElementById('empty-state');
 const initialState = document.getElementById('initial-state');
 const statsCounter = document.getElementById('stats-counter');
 const toastContainer = document.getElementById('toast-container');
-const resetBtn = document.getElementById('reset-btn');
+const initialText = document.getElementById('initial-text');
 
 // DB Fetch Logic
 async function loadFromDB() {
@@ -32,19 +29,11 @@ async function loadFromDB() {
                 
                 updateStats();
                 
-                // Switch UI
-                uploadSection.classList.add('hidden');
-                appSection.classList.remove('hidden');
-                appSection.classList.add('flex');
-                
                 // Render if there is an active search query (or initial state)
                 renderList(searchInput.value.trim().toLowerCase());
                 return true;
             } else {
-                // DB is empty
-                uploadSection.classList.remove('hidden');
-                appSection.classList.add('hidden');
-                appSection.classList.remove('flex');
+                initialText.innerText = "No guests found. Please add wedding-guests.csv and reload.";
             }
         }
     } catch (e) {
@@ -55,66 +44,15 @@ async function loadFromDB() {
 
 // Check for data on load and start polling
 document.addEventListener('DOMContentLoaded', () => {
-    loadFromDB();
+    initialText.innerText = "Loading guests...";
+    loadFromDB().then(() => {
+        initialText.innerText = "Start typing to search for a guest.";
+    });
+    
     // Poll every 10 seconds to sync with other iPads/laptops
     setInterval(() => {
-        if (!uploadSection.classList.contains('hidden')) return; // Don't poll if uploading
         loadFromDB();
     }, 10000);
-});
-
-// Event Listeners for Reset
-resetBtn.addEventListener('click', async () => {
-    if (confirm("Are you sure you want to reset the database? This will erase all check-in data for EVERY device.")) {
-        try {
-            const res = await fetch('/api/reset', { method: 'POST' });
-            if (res.ok) {
-                guests = [];
-                totalGuests = 0;
-                checkedInCount = 0;
-                
-                uploadSection.classList.remove('hidden');
-                appSection.classList.add('hidden');
-                appSection.classList.remove('flex');
-                
-                fileInput.value = ""; // Reset file input
-                searchInput.value = ""; // Reset search
-                
-                showToast("Database cleared.", "success");
-            } else {
-                showToast("Failed to reset DB.", "error");
-            }
-        } catch (e) {
-            console.error(e);
-            showToast("Error connecting to database.", "error");
-        }
-    }
-});
-
-// Event Listeners for Upload
-uploadSection.addEventListener('click', () => fileInput.click());
-
-uploadSection.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    uploadSection.classList.add('border-brand-primary', 'bg-black/60');
-});
-
-uploadSection.addEventListener('dragleave', () => {
-    uploadSection.classList.remove('border-brand-primary', 'bg-black/60');
-});
-
-uploadSection.addEventListener('drop', (e) => {
-    e.preventDefault();
-    uploadSection.classList.remove('border-brand-primary', 'bg-black/60');
-    if (e.dataTransfer.files.length) {
-        handleFile(e.dataTransfer.files[0]);
-    }
-});
-
-fileInput.addEventListener('change', (e) => {
-    if (e.target.files.length) {
-        handleFile(e.target.files[0]);
-    }
 });
 
 // Search Listener
@@ -122,125 +60,6 @@ searchInput.addEventListener('input', (e) => {
     const query = e.target.value.trim().toLowerCase();
     renderList(query);
 });
-
-// File Handling & Parsing using SheetJS
-function handleFile(file) {
-    // UI Loading state
-    uploadSection.style.pointerEvents = 'none';
-    uploadSection.style.opacity = '0.5';
-
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-        try {
-            const data = new Uint8Array(e.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
-            
-            // Assume first sheet
-            const firstSheetName = workbook.SheetNames[0];
-            const worksheet = workbook.Sheets[firstSheetName];
-            
-            // Convert to JSON
-            const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-            await processData(json);
-        } catch (error) {
-            console.error(error);
-            showToast("Failed to read file. Please ensure it is a valid Excel or CSV file.", "error");
-            uploadSection.style.pointerEvents = 'auto';
-            uploadSection.style.opacity = '1';
-        }
-    };
-    reader.readAsArrayBuffer(file);
-}
-
-async function processData(rows) {
-    if (rows.length < 2) {
-        showToast("The file appears to be empty.", "error");
-        uploadSection.style.pointerEvents = 'auto';
-        uploadSection.style.opacity = '1';
-        return;
-    }
-
-    // Attempt to identify columns based on headers (row 0)
-    const headers = rows[0].map(h => String(h || "").toLowerCase().trim());
-    
-    let firstIdx = headers.findIndex(h => h.includes('first'));
-    let lastIdx = headers.findIndex(h => h.includes('last'));
-    let fullIdx = headers.findIndex(h => h.includes('full') || h.includes('name'));
-
-    if (firstIdx === -1 && lastIdx === -1 && fullIdx !== -1) {
-        // Only a full name column exists
-    } else if (firstIdx === -1 && lastIdx === -1 && fullIdx === -1) {
-        firstIdx = 0;
-        lastIdx = 1;
-    }
-
-    let parsedGuests = [];
-    
-    for (let i = 1; i < rows.length; i++) {
-        const row = rows[i];
-        if (!row || row.length === 0 || row.every(cell => !cell)) continue;
-
-        let firstName = firstIdx !== -1 ? (row[firstIdx] || "").toString().trim() : "";
-        let lastName = lastIdx !== -1 ? (row[lastIdx] || "").toString().trim() : "";
-        let fullName = fullIdx !== -1 ? (row[fullIdx] || "").toString().trim() : "";
-
-        if (!fullName && (firstName || lastName)) {
-            fullName = `${firstName} ${lastName}`.trim();
-        }
-
-        if (fullName) {
-            fullName = fullName.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
-            fullName = fullName.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
-
-            parsedGuests.push({
-                id: `guest-${i}`,
-                firstName,
-                lastName,
-                fullName,
-                searchString: fullName.toLowerCase(),
-                isCheckedIn: false,
-                checkInTime: null
-            });
-        }
-    }
-
-    if (parsedGuests.length === 0) {
-        showToast("No valid guests found in the file.", "error");
-        uploadSection.style.pointerEvents = 'auto';
-        uploadSection.style.opacity = '1';
-        return;
-    }
-
-    try {
-        const res = await fetch('/api/guests', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(parsedGuests)
-        });
-
-        if (res.ok) {
-            guests = parsedGuests;
-            totalGuests = guests.length;
-            checkedInCount = 0;
-            updateStats();
-            
-            showToast(`Successfully saved ${totalGuests} guests to database!`, "success");
-            
-            uploadSection.classList.add('hidden');
-            appSection.classList.remove('hidden');
-            appSection.classList.add('flex');
-            searchInput.focus();
-        } else {
-            showToast("Failed to save guests to DB.", "error");
-        }
-    } catch (e) {
-        console.error(e);
-        showToast("Error connecting to database.", "error");
-    } finally {
-        uploadSection.style.pointerEvents = 'auto';
-        uploadSection.style.opacity = '1';
-    }
-}
 
 // Rendering Logic
 function renderList(query) {
@@ -310,6 +129,13 @@ window.checkIn = async function(id) {
         return;
     }
 
+    // Optimistic UI Update (feel instantaneous)
+    guest.isCheckedIn = true;
+    guest.checkInTime = new Date().toISOString();
+    checkedInCount++;
+    updateStats();
+    renderList(searchInput.value.trim().toLowerCase());
+
     try {
         const res = await fetch('/api/checkin', {
             method: 'POST',
@@ -320,22 +146,16 @@ window.checkIn = async function(id) {
         const data = await res.json();
         
         if (res.ok && data.success) {
-            guest.isCheckedIn = true;
-            guest.checkInTime = data.checkInTime;
-            checkedInCount++;
-            updateStats();
             showToast(`${guest.fullName} checked in successfully!`, "success");
-            renderList(searchInput.value.trim().toLowerCase());
         } else {
             showToast(data.error || "Failed to check in.", "error");
-            // If another device already checked them in, reload list
-            if (res.status === 400) {
-                loadFromDB();
-            }
+            // If another device already checked them in, reload list and revert optimistic update if needed
+            loadFromDB();
         }
     } catch (e) {
         console.error(e);
         showToast("Error connecting to database.", "error");
+        loadFromDB(); // Sync back with DB
     }
 };
 
@@ -346,6 +166,7 @@ function updateStats() {
 // UI Utilities
 function showToast(message, type = "success") {
     const toast = document.createElement('div');
+    toast.style.pointerEvents = 'auto';
     
     const bgClass = type === 'success' ? 'bg-black/80 backdrop-blur-md border-brand-success' : 'bg-black/80 backdrop-blur-md border-brand-error';
     const textClass = type === 'success' ? 'text-brand-success' : 'text-brand-error';
