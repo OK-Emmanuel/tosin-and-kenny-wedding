@@ -130,6 +130,7 @@ function renderList(container, list) {
                         : `<span class="text-xs text-gray-500 mt-1 block font-medium">Awaiting Check-in</span>`
                     }
                 </div>
+            </div>
             <div class="flex gap-2 mt-3 sm:mt-0">
                 ${!isChecked ? `
                     <button onclick="checkInAdmin('${guest.id}')" class="px-4 py-2 bg-brand-primary hover:bg-[#8a0f18] text-white text-xs font-bold rounded-lg transition-colors shadow-sm">
