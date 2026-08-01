@@ -78,7 +78,35 @@ function updateDashboard() {
     badgeChecked.innerText = checked;
     badgeAwaiting.innerText = awaiting;
     
+    // Populate select dropdowns once
+    populateTableDropdowns();
+    
     renderCurrentTab();
+}
+
+function populateTableDropdowns() {
+    if (tableFilter.options.length > 1) return; // Already populated
+    
+    const uniqueTables = new Set();
+    guests.forEach(g => {
+        if (g.tableName && g.tableName !== 'Unassigned') {
+            uniqueTables.add(g.tableName);
+        }
+    });
+    
+    const sortedTables = Array.from(uniqueTables).sort((a, b) => a.localeCompare(b));
+    
+    sortedTables.forEach(t => {
+        const optFilter = document.createElement('option');
+        optFilter.value = t;
+        optFilter.textContent = t;
+        tableFilter.appendChild(optFilter);
+        
+        const optReg = document.createElement('option');
+        optReg.value = t;
+        optReg.textContent = t;
+        regTable.appendChild(optReg);
+    });
 }
 
 function renderCurrentTab() {
@@ -115,13 +143,17 @@ function renderList(container, list) {
         div.className = 'p-4 flex flex-col sm:flex-row sm:items-center justify-between bg-white border border-gray-200 rounded-xl hover:border-gray-300 hover:shadow-sm transition-all';
         
         const isChecked = guest.isCheckedIn;
+        const isNew = guest.id && String(guest.id).includes('guest-manual');
+        
         const tableBadge = guest.tableName ? `<span class="px-2 py-1 bg-gray-100 rounded text-xs text-brand-primary font-semibold tracking-wide ml-3 border border-gray-200">${escapeHTML(guest.tableName)}</span>` : '';
+        const newBadge = isNew ? `<span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-bold tracking-wide ml-2 border border-blue-200">NEW</span>` : '';
         
         div.innerHTML = `
             <div class="flex items-center">
                 <div>
                     <div class="flex items-center">
                         <span class="text-lg tracking-wide ${isChecked ? 'text-gray-500' : 'text-black font-black'}">${escapeHTML(guest.fullName)}</span>
+                        ${newBadge}
                         ${tableBadge}
                     </div>
                     ${isChecked 
@@ -162,24 +194,6 @@ function renderTables(container, list, filterValue = 'all') {
     
     const sortedTables = Object.keys(groups).sort((a, b) => a.localeCompare(b));
     
-    // Update select options if it's the first time
-    if (tableFilter.options.length === 1 && sortedTables.length > 0) {
-        sortedTables.forEach(t => {
-            const opt = document.createElement('option');
-            opt.value = t;
-            opt.textContent = t;
-            tableFilter.appendChild(opt);
-            
-            // Also add to registration modal
-            if (t !== 'Unassigned') {
-                const optReg = document.createElement('option');
-                optReg.value = t;
-                optReg.textContent = t;
-                regTable.appendChild(optReg);
-            }
-        });
-    }
-    
     sortedTables.forEach(tableName => {
         if (filterValue !== 'all' && tableName !== filterValue) return;
         
@@ -204,15 +218,21 @@ function renderTables(container, list, filterValue = 'all') {
             
             <!-- Guest preview -->
             <div class="flex flex-col gap-1.5 mt-2 overflow-y-auto max-h-48 pr-2 custom-scroll">
-                ${tableGuests.map(g => `
+                ${tableGuests.map(g => {
+                    const isNew = g.id && String(g.id).includes('guest-manual');
+                    const newDot = isNew ? `<span class="w-1.5 h-1.5 rounded-full bg-blue-500 mr-2 flex-shrink-0" title="Newly Registered"></span>` : '';
+                    return `
                     <div class="flex justify-between text-sm items-center py-1 border-b border-gray-100 last:border-0 group/item">
-                        <span class="${g.isCheckedIn ? 'text-[#888888] line-through' : 'text-black font-bold'} truncate">${escapeHTML(g.fullName)}</span>
+                        <div class="flex items-center overflow-hidden pr-2">
+                            ${newDot}
+                            <span class="${g.isCheckedIn ? 'text-[#888888] line-through' : 'text-black font-bold'} truncate">${escapeHTML(g.fullName)}</span>
+                        </div>
                         ${g.isCheckedIn 
                             ? `<svg class="w-4 h-4 text-brand-success flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`
                             : `<button onclick="checkInAdmin('${g.id}')" class="text-xs px-2 py-0.5 bg-gray-100 hover:bg-brand-primary hover:text-white text-gray-500 rounded border border-gray-200 transition-colors font-bold opacity-0 group-hover/item:opacity-100 flex-shrink-0">Check In</button>`
                         }
                     </div>
-                `).join('')}
+                `}).join('')}
             </div>
         `;
         container.appendChild(card);
