@@ -23,6 +23,7 @@ const tableFilter = document.getElementById('table-filter');
 const viewCheckedIn = document.getElementById('view-checked-in');
 const viewAwaiting = document.getElementById('view-awaiting');
 const adminSearch = document.getElementById('admin-search');
+const regTable = document.getElementById('reg-table');
 
 // Search Listener
 adminSearch.addEventListener('input', (e) => {
@@ -168,6 +169,14 @@ function renderTables(container, list, filterValue = 'all') {
             opt.value = t;
             opt.textContent = t;
             tableFilter.appendChild(opt);
+            
+            // Also add to registration modal
+            if (t !== 'Unassigned') {
+                const optReg = document.createElement('option');
+                optReg.value = t;
+                optReg.textContent = t;
+                regTable.appendChild(optReg);
+            }
         });
     }
     
