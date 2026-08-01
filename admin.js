@@ -113,7 +113,7 @@ function renderList(container, list) {
             <div class="flex items-center">
                 <div>
                     <div class="flex items-center">
-                        <span class="text-lg tracking-wide ${isChecked ? 'text-gray-500' : 'text-gray-900 font-bold'}">${escapeHTML(guest.fullName)}</span>
+                        <span class="text-lg tracking-wide ${isChecked ? 'text-gray-500' : 'text-black font-black'}">${escapeHTML(guest.fullName)}</span>
                         ${tableBadge}
                     </div>
                     ${isChecked 
@@ -158,7 +158,7 @@ function renderTables(container, list) {
         
         card.innerHTML = `
             <div class="flex justify-between items-start">
-                <h4 class="text-lg font-bold text-gray-900 truncate pr-2">${escapeHTML(tableName)}</h4>
+                <h4 class="text-lg font-black text-black truncate pr-2">${escapeHTML(tableName)}</h4>
                 <span class="text-sm font-black ${checked === total ? 'text-brand-success' : 'text-brand-primary'}">${checked}/${total}</span>
             </div>
             
@@ -171,7 +171,7 @@ function renderTables(container, list) {
             <div class="flex flex-col gap-1.5 mt-2 overflow-y-auto max-h-48 pr-2 custom-scroll">
                 ${tableGuests.map(g => `
                     <div class="flex justify-between text-sm items-center py-1 border-b border-gray-100 last:border-0">
-                        <span class="${g.isCheckedIn ? 'text-gray-400 line-through' : 'text-gray-700 font-medium'} truncate">${escapeHTML(g.fullName)}</span>
+                        <span class="${g.isCheckedIn ? 'text-[#888888] line-through' : 'text-black font-bold'} truncate">${escapeHTML(g.fullName)}</span>
                         ${g.isCheckedIn 
                             ? `<svg class="w-4 h-4 text-brand-success flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`
                             : `<span class="w-2 h-2 rounded-full bg-gray-300 flex-shrink-0"></span>`

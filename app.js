@@ -89,8 +89,8 @@ function renderList(query) {
             
             li.innerHTML = `
                 <div class="flex flex-col">
-                    <span class="text-2xl tracking-wide ${isChecked ? 'text-gray-500 font-medium' : 'text-gray-900 font-bold'}">${escapeHTML(guest.fullName)}</span>
-                    ${guest.tableName ? `<span class="text-sm font-medium text-white mt-1 opacity-90 tracking-wide">${escapeHTML(guest.tableName)}</span>` : ''}
+                    <span class="text-2xl tracking-wide ${isChecked ? 'text-gray-500 font-medium' : 'text-black font-black'}">${escapeHTML(guest.fullName)}</span>
+                    ${guest.tableName ? `<span class="text-sm font-bold text-[#333333] mt-1 opacity-90 tracking-wide">${escapeHTML(guest.tableName)}</span>` : ''}
                     ${isChecked 
                         ? `<span class="text-sm text-brand-success mt-1.5 flex items-center gap-1.5 font-medium">
                              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
