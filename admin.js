@@ -1,0 +1,227 @@
+/**
+ * Admin Dashboard Logic
+ */
+
+let guests = [];
+let currentTab = 'all';
+
+// DOM Elements
+const statTotal = document.getElementById('stat-total');
+const statChecked = document.getElementById('stat-checked');
+const statAwaiting = document.getElementById('stat-awaiting');
+const badgeChecked = document.getElementById('badge-checked');
+const badgeAwaiting = document.getElementById('badge-awaiting');
+const loadingState = document.getElementById('loading-state');
+const toastContainer = document.getElementById('toast-container');
+
+// Views
+const viewAll = document.getElementById('view-all');
+const viewTables = document.getElementById('view-tables');
+const viewCheckedIn = document.getElementById('view-checked-in');
+const viewAwaiting = document.getElementById('view-awaiting');
+
+// Tab Navigation
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        e.currentTarget.classList.add('active');
+        currentTab = e.currentTarget.dataset.tab;
+        renderCurrentTab();
+    });
+});
+
+async function fetchGuests() {
+    try {
+        const res = await fetch('/api/guests');
+        if (res.ok) {
+            guests = await res.json();
+            updateDashboard();
+        }
+    } catch (e) {
+        console.error("Failed to fetch dashboard data", e);
+        showToast("Connection error syncing dashboard.", "error");
+    }
+}
+
+function updateDashboard() {
+    // Hide loading
+    loadingState.classList.add('hidden');
+    
+    // Calc stats
+    const total = guests.length;
+    const checked = guests.filter(g => g.isCheckedIn).length;
+    const awaiting = total - checked;
+    
+    // Update DOM stats
+    statTotal.innerText = total;
+    statChecked.innerText = checked;
+    statAwaiting.innerText = awaiting;
+    badgeChecked.innerText = checked;
+    badgeAwaiting.innerText = awaiting;
+    
+    renderCurrentTab();
+}
+
+function renderCurrentTab() {
+    // Hide all views
+    document.querySelectorAll('.view-panel').forEach(v => v.classList.add('hidden'));
+    
+    if (currentTab === 'all') {
+        viewAll.classList.remove('hidden');
+        renderList(viewAll, guests);
+    } else if (currentTab === 'tables') {
+        viewTables.classList.remove('hidden');
+        renderTables(viewTables, guests);
+    } else if (currentTab === 'checked-in') {
+        viewCheckedIn.classList.remove('hidden');
+        renderList(viewCheckedIn, guests.filter(g => g.isCheckedIn));
+    } else if (currentTab === 'awaiting') {
+        viewAwaiting.classList.remove('hidden');
+        renderList(viewAwaiting, guests.filter(g => !g.isCheckedIn));
+    }
+}
+
+function renderList(container, list) {
+    container.innerHTML = '';
+    
+    if (list.length === 0) {
+        container.innerHTML = `<div class="text-center text-gray-500 py-10">No guests in this category.</div>`;
+        return;
+    }
+    
+    list.forEach(guest => {
+        const div = document.createElement('div');
+        div.className = 'p-4 flex flex-col sm:flex-row sm:items-center justify-between bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 transition-colors';
+        
+        const isChecked = guest.isCheckedIn;
+        const tableBadge = guest.tableName ? `<span class="px-2 py-1 bg-white/10 rounded text-xs text-brand-primary tracking-wide ml-3 border border-white/5">${escapeHTML(guest.tableName)}</span>` : '';
+        
+        div.innerHTML = `
+            <div class="flex items-center">
+                <div>
+                    <div class="flex items-center">
+                        <span class="text-lg tracking-wide ${isChecked ? 'text-gray-300' : 'text-white font-medium'}">${escapeHTML(guest.fullName)}</span>
+                        ${tableBadge}
+                    </div>
+                    ${isChecked 
+                        ? `<span class="text-xs text-brand-success mt-1 flex items-center gap-1 opacity-90">
+                             Checked In at ${formatTime(guest.checkInTime)}
+                           </span>` 
+                        : `<span class="text-xs text-gray-500 mt-1 block">Awaiting Check-in</span>`
+                    }
+                </div>
+            </div>
+            ${isChecked ? `
+                <button onclick="undoCheckIn('${guest.id}')" class="mt-3 sm:mt-0 px-4 py-2 bg-white/5 hover:bg-red-500/20 text-red-400 hover:text-red-300 text-xs font-semibold rounded-lg transition-colors border border-transparent hover:border-red-500/30">
+                    Undo Check-in
+                </button>
+            ` : ''}
+        `;
+        container.appendChild(div);
+    });
+}
+
+function renderTables(container, list) {
+    container.innerHTML = '';
+    
+    // Group by table
+    const groups = {};
+    list.forEach(g => {
+        const t = g.tableName || 'Unassigned';
+        if (!groups[t]) groups[t] = [];
+        groups[t].push(g);
+    });
+    
+    const sortedTables = Object.keys(groups).sort((a, b) => a.localeCompare(b));
+    
+    sortedTables.forEach(tableName => {
+        const tableGuests = groups[tableName];
+        const checked = tableGuests.filter(g => g.isCheckedIn).length;
+        const total = tableGuests.length;
+        const percent = total > 0 ? Math.round((checked / total) * 100) : 0;
+        
+        const card = document.createElement('div');
+        card.className = 'bg-white/5 border border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-all flex flex-col gap-4';
+        
+        card.innerHTML = `
+            <div class="flex justify-between items-start">
+                <h4 class="text-lg font-semibold text-white truncate pr-2">${escapeHTML(tableName)}</h4>
+                <span class="text-sm font-bold ${checked === total ? 'text-brand-success' : 'text-brand-primary'}">${checked}/${total}</span>
+            </div>
+            
+            <!-- Progress bar -->
+            <div class="w-full h-2 bg-black/50 rounded-full overflow-hidden">
+                <div class="h-full ${checked === total ? 'bg-brand-success' : 'bg-brand-primary'} transition-all duration-500" style="width: ${percent}%"></div>
+            </div>
+            
+            <!-- Guest preview -->
+            <div class="flex flex-col gap-1.5 mt-2 overflow-y-auto max-h-48 pr-2 custom-scroll">
+                ${tableGuests.map(g => `
+                    <div class="flex justify-between text-sm items-center py-1 border-b border-white/5 last:border-0">
+                        <span class="${g.isCheckedIn ? 'text-gray-500 line-through' : 'text-gray-300'} truncate">${escapeHTML(g.fullName)}</span>
+                        ${g.isCheckedIn 
+                            ? `<svg class="w-4 h-4 text-brand-success flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`
+                            : `<span class="w-2 h-2 rounded-full bg-white/20 flex-shrink-0"></span>`
+                        }
+                    </div>
+                `).join('')}
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+window.undoCheckIn = async function(id) {
+    if (!confirm("Are you sure you want to undo this check-in?")) return;
+    
+    try {
+        const res = await fetch('/api/undo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id })
+        });
+        
+        if (res.ok) {
+            showToast("Check-in undone.", "success");
+            fetchGuests(); // Refresh instantly
+        } else {
+            showToast("Failed to undo check-in.", "error");
+        }
+    } catch (e) {
+        showToast("Network error.", "error");
+    }
+};
+
+// UI Utils
+function showToast(message, type = "success") {
+    const toast = document.createElement('div');
+    const bgClass = type === 'success' ? 'bg-black/80 border-brand-success' : 'bg-black/80 border-brand-error';
+    const textClass = type === 'success' ? 'text-brand-success' : 'text-brand-error';
+    
+    toast.className = `toast-enter flex items-center gap-3 px-5 py-3 rounded-xl border-l-4 shadow-2xl backdrop-blur-md ${bgClass} text-white`;
+    toast.innerHTML = `<span class="font-medium tracking-wide text-sm">${escapeHTML(message)}</span>`;
+    
+    toastContainer.appendChild(toast);
+    setTimeout(() => {
+        toast.classList.remove('toast-enter');
+        toast.classList.add('toast-exit');
+        toast.addEventListener('animationend', () => toast.remove());
+    }, 3000);
+}
+
+function escapeHTML(str) {
+    return String(str).replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+    }[tag]));
+}
+
+function formatTime(dateString) {
+    if (!dateString) return '';
+    return new Date(dateString).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+// Init & Polling
+document.addEventListener('DOMContentLoaded', () => {
+    fetchGuests();
+    setInterval(fetchGuests, 10000); // 10s polling
+});
