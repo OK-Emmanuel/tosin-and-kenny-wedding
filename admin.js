@@ -16,9 +16,20 @@ const toastContainer = document.getElementById('toast-container');
 
 // Views
 const viewAll = document.getElementById('view-all');
+const allGuestsList = document.getElementById('all-guests-list');
 const viewTables = document.getElementById('view-tables');
 const viewCheckedIn = document.getElementById('view-checked-in');
 const viewAwaiting = document.getElementById('view-awaiting');
+const adminSearch = document.getElementById('admin-search');
+
+// Search Listener
+adminSearch.addEventListener('input', (e) => {
+    const query = e.target.value.trim().toLowerCase();
+    if (currentTab === 'all') {
+        const filtered = guests.filter(g => g.searchString.includes(query));
+        renderList(allGuestsList, filtered);
+    }
+});
 
 // Tab Navigation
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -68,7 +79,9 @@ function renderCurrentTab() {
     
     if (currentTab === 'all') {
         viewAll.classList.remove('hidden');
-        renderList(viewAll, guests);
+        const query = adminSearch.value.trim().toLowerCase();
+        const filtered = query ? guests.filter(g => g.searchString.includes(query)) : guests;
+        renderList(allGuestsList, filtered);
     } else if (currentTab === 'tables') {
         viewTables.classList.remove('hidden');
         renderTables(viewTables, guests);
@@ -91,28 +104,28 @@ function renderList(container, list) {
     
     list.forEach(guest => {
         const div = document.createElement('div');
-        div.className = 'p-4 flex flex-col sm:flex-row sm:items-center justify-between bg-white/5 border border-white/5 rounded-xl hover:bg-white/10 transition-colors';
+        div.className = 'p-4 flex flex-col sm:flex-row sm:items-center justify-between bg-white border border-gray-200 rounded-xl hover:border-gray-300 hover:shadow-sm transition-all';
         
         const isChecked = guest.isCheckedIn;
-        const tableBadge = guest.tableName ? `<span class="px-2 py-1 bg-white/10 rounded text-xs text-brand-primary tracking-wide ml-3 border border-white/5">${escapeHTML(guest.tableName)}</span>` : '';
+        const tableBadge = guest.tableName ? `<span class="px-2 py-1 bg-gray-100 rounded text-xs text-brand-primary font-semibold tracking-wide ml-3 border border-gray-200">${escapeHTML(guest.tableName)}</span>` : '';
         
         div.innerHTML = `
             <div class="flex items-center">
                 <div>
                     <div class="flex items-center">
-                        <span class="text-lg tracking-wide ${isChecked ? 'text-gray-300' : 'text-white font-medium'}">${escapeHTML(guest.fullName)}</span>
+                        <span class="text-lg tracking-wide ${isChecked ? 'text-gray-500' : 'text-gray-900 font-bold'}">${escapeHTML(guest.fullName)}</span>
                         ${tableBadge}
                     </div>
                     ${isChecked 
-                        ? `<span class="text-xs text-brand-success mt-1 flex items-center gap-1 opacity-90">
+                        ? `<span class="text-xs text-brand-success mt-1 flex items-center gap-1 font-semibold">
                              Checked In at ${formatTime(guest.checkInTime)}
                            </span>` 
-                        : `<span class="text-xs text-gray-500 mt-1 block">Awaiting Check-in</span>`
+                        : `<span class="text-xs text-gray-500 mt-1 block font-medium">Awaiting Check-in</span>`
                     }
                 </div>
             </div>
             ${isChecked ? `
-                <button onclick="undoCheckIn('${guest.id}')" class="mt-3 sm:mt-0 px-4 py-2 bg-white/5 hover:bg-red-500/20 text-red-400 hover:text-red-300 text-xs font-semibold rounded-lg transition-colors border border-transparent hover:border-red-500/30">
+                <button onclick="undoCheckIn('${guest.id}')" class="mt-3 sm:mt-0 px-4 py-2 bg-white hover:bg-red-50 text-red-600 hover:text-red-700 text-xs font-bold rounded-lg transition-colors border border-gray-200 hover:border-red-200">
                     Undo Check-in
                 </button>
             ` : ''}
@@ -141,27 +154,27 @@ function renderTables(container, list) {
         const percent = total > 0 ? Math.round((checked / total) * 100) : 0;
         
         const card = document.createElement('div');
-        card.className = 'bg-white/5 border border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-all flex flex-col gap-4';
+        card.className = 'bg-white border border-gray-200 rounded-2xl p-5 hover:border-gray-300 hover:shadow-md transition-all flex flex-col gap-4';
         
         card.innerHTML = `
             <div class="flex justify-between items-start">
-                <h4 class="text-lg font-semibold text-white truncate pr-2">${escapeHTML(tableName)}</h4>
-                <span class="text-sm font-bold ${checked === total ? 'text-brand-success' : 'text-brand-primary'}">${checked}/${total}</span>
+                <h4 class="text-lg font-bold text-gray-900 truncate pr-2">${escapeHTML(tableName)}</h4>
+                <span class="text-sm font-black ${checked === total ? 'text-brand-success' : 'text-brand-primary'}">${checked}/${total}</span>
             </div>
             
             <!-- Progress bar -->
-            <div class="w-full h-2 bg-black/50 rounded-full overflow-hidden">
+            <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden border border-gray-200">
                 <div class="h-full ${checked === total ? 'bg-brand-success' : 'bg-brand-primary'} transition-all duration-500" style="width: ${percent}%"></div>
             </div>
             
             <!-- Guest preview -->
             <div class="flex flex-col gap-1.5 mt-2 overflow-y-auto max-h-48 pr-2 custom-scroll">
                 ${tableGuests.map(g => `
-                    <div class="flex justify-between text-sm items-center py-1 border-b border-white/5 last:border-0">
-                        <span class="${g.isCheckedIn ? 'text-gray-500 line-through' : 'text-gray-300'} truncate">${escapeHTML(g.fullName)}</span>
+                    <div class="flex justify-between text-sm items-center py-1 border-b border-gray-100 last:border-0">
+                        <span class="${g.isCheckedIn ? 'text-gray-400 line-through' : 'text-gray-700 font-medium'} truncate">${escapeHTML(g.fullName)}</span>
                         ${g.isCheckedIn 
                             ? `<svg class="w-4 h-4 text-brand-success flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`
-                            : `<span class="w-2 h-2 rounded-full bg-white/20 flex-shrink-0"></span>`
+                            : `<span class="w-2 h-2 rounded-full bg-gray-300 flex-shrink-0"></span>`
                         }
                     </div>
                 `).join('')}
@@ -195,11 +208,11 @@ window.undoCheckIn = async function(id) {
 // UI Utils
 function showToast(message, type = "success") {
     const toast = document.createElement('div');
-    const bgClass = type === 'success' ? 'bg-black/80 border-brand-success' : 'bg-black/80 border-brand-error';
+    const bgClass = type === 'success' ? 'bg-white border-brand-success' : 'bg-white border-brand-error';
     const textClass = type === 'success' ? 'text-brand-success' : 'text-brand-error';
     
-    toast.className = `toast-enter flex items-center gap-3 px-5 py-3 rounded-xl border-l-4 shadow-2xl backdrop-blur-md ${bgClass} text-white`;
-    toast.innerHTML = `<span class="font-medium tracking-wide text-sm">${escapeHTML(message)}</span>`;
+    toast.className = `toast-enter flex items-center gap-3 px-5 py-3 rounded-xl border-l-4 shadow-xl ${bgClass} text-gray-900`;
+    toast.innerHTML = `<span class="font-bold tracking-wide text-sm">${escapeHTML(message)}</span>`;
     
     toastContainer.appendChild(toast);
     setTimeout(() => {

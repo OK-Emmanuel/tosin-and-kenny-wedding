@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,7 +13,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
-            darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
@@ -25,8 +24,8 @@
                             primary: '#720c14',
                             black: '#0a0a0a',
                             white: '#ffffff',
-                            success: '#22c55e',
-                            error: '#ef4444'
+                            success: '#16a34a', /* Slightly darker green for contrast */
+                            error: '#dc2626'    /* Slightly darker red for contrast */
                         }
                     }
                 }
@@ -39,14 +38,14 @@
             width: 8px;
         }
         ::-webkit-scrollbar-track {
-            background: transparent;
+            background: #f1f1f1;
         }
         ::-webkit-scrollbar-thumb {
-            background: rgba(114, 12, 20, 0.5);
+            background: #c1c1c1;
             border-radius: 4px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: rgba(114, 12, 20, 0.8);
+            background: #a8a8a8;
         }
         
         .toast-enter {
@@ -65,10 +64,10 @@
         }
     </style>
 </head>
-<body class="text-brand-white font-sans min-h-screen flex flex-col relative bg-cover bg-center bg-no-repeat bg-fixed" style="background-image: url('./hero.jpg');">
+<body class="text-gray-900 font-sans min-h-screen flex flex-col relative bg-cover bg-center bg-no-repeat bg-fixed" style="background-image: url('./hero.jpg');">
 
-    <!-- Deep Overlay for Premium Contrast -->
-    <div class="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/80 z-0"></div>
+    <!-- Light Overlay for Premium Contrast & Readability -->
+    <div class="absolute inset-0 bg-white/90 z-0"></div>
 
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none"></div>
@@ -86,19 +85,19 @@
             <!-- Search & List Section -->
             <section id="app-section" class="w-full flex flex-col">
                 
-                <!-- Glassmorphism Container -->
-                <div class="bg-black/40 backdrop-blur-xl rounded-3xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.5)] p-6 md:p-10 w-full max-w-3xl mx-auto flex flex-col gap-8">
+                <!-- High Contrast Container -->
+                <div class="bg-white/80 backdrop-blur-lg rounded-3xl border border-gray-200 shadow-2xl p-6 md:p-10 w-full max-w-3xl mx-auto flex flex-col gap-8">
                     
                     <!-- Header area: Title & Stats -->
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/10 pb-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-200 pb-6">
                         <div>
-                            <h2 class="text-3xl font-vibes font-semibold text-white">Guest Check-in</h2>
-                            <p class="text-gray-400 text-sm mt-1">Search by first or last name</p>
+                            <h2 class="text-3xl font-bold text-gray-900 tracking-tight">Guest Check-in</h2>
+                            <p class="text-gray-600 font-medium text-sm mt-1">Search by first or last name</p>
                         </div>
                         <div class="flex flex-col items-end">
                             <div class="flex items-baseline gap-2">
-                                <span class="text-gray-400 text-sm uppercase tracking-wider font-semibold">Checked In</span>
-                                <span id="stats-counter" class="text-3xl font-bold text-brand-primary drop-shadow-md">0 / 0</span>
+                                <span class="text-gray-500 text-sm uppercase tracking-wider font-bold">Checked In</span>
+                                <span id="stats-counter" class="text-3xl font-black text-brand-primary">0 / 0</span>
                             </div>
                         </div>
                     </div>
@@ -106,12 +105,12 @@
                     <!-- Sleek Search Bar -->
                     <div class="relative w-full group">
                         <div class="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none">
-                            <svg class="h-6 w-6 text-gray-400 group-focus-within:text-brand-primary transition-colors duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg class="h-6 w-6 text-gray-500 group-focus-within:text-brand-primary transition-colors duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                             </svg>
                         </div>
-                        <input type="text" id="search-input" placeholder="e.g. First/Last Name" 
-                            class="w-full bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl pl-16 pr-6 py-5 text-xl text-white placeholder-gray-500 focus:outline-none focus:border-brand-primary focus:bg-white/10 focus:ring-4 focus:ring-brand-primary/20 transition-all duration-300 shadow-inner">
+                        <input type="text" id="search-input" placeholder="e.g. Sarah Johnson..." 
+                            class="w-full bg-white border-2 border-gray-300 rounded-2xl pl-16 pr-6 py-5 text-xl font-medium text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all duration-300 shadow-sm">
                     </div>
 
                     <!-- Results Container -->
@@ -121,21 +120,21 @@
                         </ul>
                         
                         <!-- Empty State -->
-                        <div id="empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 hidden animate-pulse">
-                            <svg class="h-16 w-16 mb-4 opacity-30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <div id="empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-gray-500 hidden animate-pulse">
+                            <svg class="h-16 w-16 mb-4 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            <p class="text-lg font-medium">No guest found with that name.</p>
+                            <p class="text-lg font-semibold">No guest found with that name.</p>
                         </div>
 
                         <!-- Initial State / Loading -->
-                        <div id="initial-state" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
-                            <div class="p-4 rounded-full bg-white/5 mb-4 border border-white/5">
-                                <svg class="h-12 w-12 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <div id="initial-state" class="absolute inset-0 flex flex-col items-center justify-center text-gray-500">
+                            <div class="p-4 rounded-full bg-gray-100 mb-4 border border-gray-200 shadow-sm">
+                                <svg class="h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                                 </svg>
                             </div>
-                            <p id="initial-text" class="text-lg">Start typing to search for a guest.</p>
+                            <p id="initial-text" class="text-lg font-medium">Start typing to search for a guest.</p>
                         </div>
                     </div>
                 </div>
@@ -145,7 +144,7 @@
 
         <!-- Bottom: Inscription -->
         <footer class="w-full flex flex-col items-center mt-auto pb-4 pt-8">
-            <h2 class="font-vibes text-5xl md:text-6xl text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] opacity-90">Tosin & Kenny</h2>
+            <h2 class="font-vibes text-5xl md:text-6xl text-brand-primary drop-shadow-sm font-bold">Tosin & Kenny</h2>
         </footer>
 
     </main>

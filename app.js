@@ -83,13 +83,13 @@ function renderList(query) {
         emptyState.classList.add('hidden');
         results.forEach(guest => {
             const li = document.createElement('li');
-            li.className = 'p-5 flex flex-col md:flex-row md:items-center justify-between bg-white/5 border border-white/5 rounded-2xl hover:bg-white/10 transition-all duration-300 hover:shadow-[0_4px_20px_rgba(114,12,20,0.15)] group';
+            li.className = 'p-5 flex flex-col md:flex-row md:items-center justify-between bg-white border border-gray-200 rounded-2xl hover:border-gray-300 hover:shadow-md transition-all duration-300 group';
             
             const isChecked = guest.isCheckedIn;
             
             li.innerHTML = `
                 <div class="flex flex-col">
-                    <span class="text-2xl tracking-wide ${isChecked ? 'text-gray-400 font-medium' : 'text-brand-white font-semibold'}">${escapeHTML(guest.fullName)}</span>
+                    <span class="text-2xl tracking-wide ${isChecked ? 'text-gray-500 font-medium' : 'text-gray-900 font-bold'}">${escapeHTML(guest.fullName)}</span>
                     ${guest.tableName ? `<span class="text-sm font-medium text-white mt-1 opacity-90 tracking-wide">${escapeHTML(guest.tableName)}</span>` : ''}
                     ${isChecked 
                         ? `<span class="text-sm text-brand-success mt-1.5 flex items-center gap-1.5 font-medium">
@@ -105,8 +105,8 @@ function renderList(query) {
                     ${isChecked ? 'disabled' : ''}
                     class="mt-4 md:mt-0 px-8 py-3.5 rounded-xl font-bold tracking-wide transition-all duration-300 transform active:scale-95 
                            ${isChecked 
-                               ? 'bg-white/5 text-gray-500 cursor-not-allowed border border-white/5 flex items-center justify-center gap-2' 
-                               : 'bg-brand-primary hover:bg-[#a3141f] text-white shadow-[0_4px_20px_rgba(114,12,20,0.4)] hover:shadow-[0_4px_30px_rgba(114,12,20,0.7)] hover:-translate-y-0.5'
+                               ? 'bg-gray-100 text-gray-500 cursor-not-allowed border border-gray-200 flex items-center justify-center gap-2' 
+                               : 'bg-brand-primary hover:bg-[#8a0f18] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5'
                            }">
                     ${isChecked ? `
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
@@ -169,13 +169,13 @@ function showToast(message, type = "success") {
     const toast = document.createElement('div');
     toast.style.pointerEvents = 'auto';
     
-    const bgClass = type === 'success' ? 'bg-black/80 backdrop-blur-md border-brand-success' : 'bg-black/80 backdrop-blur-md border-brand-error';
+    const bgClass = type === 'success' ? 'bg-white border-brand-success' : 'bg-white border-brand-error';
     const textClass = type === 'success' ? 'text-brand-success' : 'text-brand-error';
     const icon = type === 'success' 
         ? `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`
         : `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`;
 
-    toast.className = `toast-enter flex items-center gap-4 px-6 py-4 rounded-xl border-l-4 shadow-2xl ${bgClass} text-white`;
+    toast.className = `toast-enter flex items-center gap-4 px-6 py-4 rounded-xl border-l-4 shadow-xl ${bgClass} text-gray-900`;
     toast.innerHTML = `
         <span class="${textClass}">${icon}</span>
         <span class="font-medium tracking-wide">${escapeHTML(message)}</span>
