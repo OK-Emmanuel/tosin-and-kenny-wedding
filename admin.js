@@ -18,6 +18,8 @@ const toastContainer = document.getElementById('toast-container');
 const viewAll = document.getElementById('view-all');
 const allGuestsList = document.getElementById('all-guests-list');
 const viewTables = document.getElementById('view-tables');
+const tablesGrid = document.getElementById('tables-grid');
+const tableFilter = document.getElementById('table-filter');
 const viewCheckedIn = document.getElementById('view-checked-in');
 const viewAwaiting = document.getElementById('view-awaiting');
 const adminSearch = document.getElementById('admin-search');
@@ -29,6 +31,11 @@ adminSearch.addEventListener('input', (e) => {
         const filtered = guests.filter(g => g.searchString.includes(query));
         renderList(allGuestsList, filtered);
     }
+});
+
+// Filter Listener
+tableFilter.addEventListener('change', (e) => {
+    renderTables(tablesGrid, guests, e.target.value);
 });
 
 // Tab Navigation
@@ -84,7 +91,7 @@ function renderCurrentTab() {
         renderList(allGuestsList, filtered);
     } else if (currentTab === 'tables') {
         viewTables.classList.remove('hidden');
-        renderTables(viewTables, guests);
+        renderTables(tablesGrid, guests, tableFilter.value);
     } else if (currentTab === 'checked-in') {
         viewCheckedIn.classList.remove('hidden');
         renderList(viewCheckedIn, guests.filter(g => g.isCheckedIn));
@@ -123,18 +130,24 @@ function renderList(container, list) {
                         : `<span class="text-xs text-gray-500 mt-1 block font-medium">Awaiting Check-in</span>`
                     }
                 </div>
+            <div class="flex gap-2 mt-3 sm:mt-0">
+                ${!isChecked ? `
+                    <button onclick="checkInAdmin('${guest.id}')" class="px-4 py-2 bg-brand-primary hover:bg-[#8a0f18] text-white text-xs font-bold rounded-lg transition-colors shadow-sm">
+                        Check In
+                    </button>
+                ` : ''}
+                ${isChecked ? `
+                    <button onclick="undoCheckIn('${guest.id}')" class="px-4 py-2 bg-white hover:bg-red-50 text-red-600 hover:text-red-700 text-xs font-bold rounded-lg transition-colors border border-gray-200 hover:border-red-200">
+                        Undo
+                    </button>
+                ` : ''}
             </div>
-            ${isChecked ? `
-                <button onclick="undoCheckIn('${guest.id}')" class="mt-3 sm:mt-0 px-4 py-2 bg-white hover:bg-red-50 text-red-600 hover:text-red-700 text-xs font-bold rounded-lg transition-colors border border-gray-200 hover:border-red-200">
-                    Undo Check-in
-                </button>
-            ` : ''}
         `;
         container.appendChild(div);
     });
 }
 
-function renderTables(container, list) {
+function renderTables(container, list, filterValue = 'all') {
     container.innerHTML = '';
     
     // Group by table
@@ -147,7 +160,19 @@ function renderTables(container, list) {
     
     const sortedTables = Object.keys(groups).sort((a, b) => a.localeCompare(b));
     
+    // Update select options if it's the first time
+    if (tableFilter.options.length === 1 && sortedTables.length > 0) {
+        sortedTables.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = t;
+            tableFilter.appendChild(opt);
+        });
+    }
+    
     sortedTables.forEach(tableName => {
+        if (filterValue !== 'all' && tableName !== filterValue) return;
+        
         const tableGuests = groups[tableName];
         const checked = tableGuests.filter(g => g.isCheckedIn).length;
         const total = tableGuests.length;
@@ -170,11 +195,11 @@ function renderTables(container, list) {
             <!-- Guest preview -->
             <div class="flex flex-col gap-1.5 mt-2 overflow-y-auto max-h-48 pr-2 custom-scroll">
                 ${tableGuests.map(g => `
-                    <div class="flex justify-between text-sm items-center py-1 border-b border-gray-100 last:border-0">
+                    <div class="flex justify-between text-sm items-center py-1 border-b border-gray-100 last:border-0 group/item">
                         <span class="${g.isCheckedIn ? 'text-[#888888] line-through' : 'text-black font-bold'} truncate">${escapeHTML(g.fullName)}</span>
                         ${g.isCheckedIn 
                             ? `<svg class="w-4 h-4 text-brand-success flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`
-                            : `<span class="w-2 h-2 rounded-full bg-gray-300 flex-shrink-0"></span>`
+                            : `<button onclick="checkInAdmin('${g.id}')" class="text-xs px-2 py-0.5 bg-gray-100 hover:bg-brand-primary hover:text-white text-gray-500 rounded border border-gray-200 transition-colors font-bold opacity-0 group-hover/item:opacity-100 flex-shrink-0">Check In</button>`
                         }
                     </div>
                 `).join('')}
@@ -183,6 +208,25 @@ function renderTables(container, list) {
         container.appendChild(card);
     });
 }
+
+window.checkInAdmin = async function(id) {
+    try {
+        const res = await fetch('/api/checkin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id })
+        });
+        
+        if (res.ok) {
+            showToast("Successfully checked in.", "success");
+            fetchGuests();
+        } else {
+            showToast("Failed to check in.", "error");
+        }
+    } catch (e) {
+        showToast("Network error.", "error");
+    }
+};
 
 window.undoCheckIn = async function(id) {
     if (!confirm("Are you sure you want to undo this check-in?")) return;

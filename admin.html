@@ -156,7 +156,15 @@
                     </div>
                     <div id="all-guests-list" class="flex flex-col gap-4"></div>
                 </div>
-                <div id="view-tables" class="view-panel hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                <div id="view-tables" class="view-panel hidden flex flex-col gap-4">
+                    <!-- Category Filter -->
+                    <div class="w-full max-w-md mb-2">
+                        <select id="table-filter" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary text-sm shadow-sm font-bold text-gray-900 cursor-pointer">
+                            <option value="all">All Tables & Groups</option>
+                        </select>
+                    </div>
+                    <div id="tables-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                </div>
                 <div id="view-checked-in" class="view-panel hidden flex flex-col gap-4"></div>
                 <div id="view-awaiting" class="view-panel hidden flex flex-col gap-4"></div>
 
